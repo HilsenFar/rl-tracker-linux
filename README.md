@@ -1,6 +1,6 @@
 # RL Live Tracker for Linux
 
-Download: https://github.com/HilsenFar/rl-tracker-linux/releases/latest (rl-tracker-linux-2026.09.08.zip, 2 MB). The zip has the tracker and the overlay host; this repo has the host, the scripts and the docs.
+Download: https://github.com/HilsenFar/rl-tracker-linux/releases/latest (rl-tracker-linux-2026.12.13.zip, 1 MB). The zip has the tracker and the overlay host; this repo has the host, the scripts and the docs.
 
 RL Live Tracker is a free coach for Rocket League on PC. It reads the game's own local Stats API while you play, measures your habits against your own earlier matches, and coaches one focus at a time. A transparent overlay shows the current focus card and a bar over the game. The Windows version ships as a packed exe from https://gitato.net/rl-tracker/. This package is the same server run with plain Node, plus an overlay host written for Linux.
 
@@ -20,7 +20,7 @@ Verified, on Windows only: the server starts under plain Node, the Electron over
 ## Run it
 
 ```
-unzip rl-tracker-linux-2026.09.08.zip && cd rl-tracker-linux
+unzip rl-tracker-linux-2026.12.13.zip && cd rl-tracker-linux
 ./start-tracker.sh
 ./start-overlay.sh
 ```
@@ -29,9 +29,19 @@ Run the two scripts in separate terminals. The first prints `Local: http://local
 
 The server edits the game's Stats API config when it finds the feed switched off (see below); that happens on the first run and again if a game update resets the file. Restart Rocket League after it does.
 
+## Upgrading
+
+Your data (profile.json, matches/, reports/ and the settings files) lives in the rl-tracker-linux folder itself. Stop both scripts, then unzip the new version over the same folder from the directory that holds it:
+
+```
+unzip -o rl-tracker-linux-2026.12.13.zip
+```
+
+The zip holds no data files, so `-o` replaces the program files and leaves your data alone. If you unzip into a different folder instead, the tracker starts there with no history.
+
 ## If the game is not found
 
-The server switches the Stats API on by editing `<install>/TAGame/Config/DefaultStatsAPI.ini` (PacketSendRate above 0, Port 49123). It looks for the install in Legendary's `installed.json` (Heroic, plain Legendary, Flatpak Heroic) and in Steam's library folders. If it says it cannot find the game, point it at the file:
+The server switches the Stats API on by editing `<install>/TAGame/Config/TAStatsAPI.ini`, or `DefaultStatsAPI.ini` when there is no TAStatsAPI.ini (PacketSendRate above 0, Port 49123). It looks for the install in Legendary's `installed.json` (Heroic, plain Legendary, Flatpak Heroic) and in Steam's library folders. If it says it cannot find the game, point it at the file:
 
 ```
 STATSAPI_INI=/path/to/rocketleague/TAGame/Config/DefaultStatsAPI.ini ./start-tracker.sh
@@ -63,9 +73,9 @@ Then open `http://<pc-ip>:8341/?board` on the other device. Without HOST the ser
 
 ## What it sends
 
-Three things leave your machine. Rank lookups: the account ids of the players in your current lobby go to https://collect.gitato.net, a relay that holds one read-only game session so every tracker does not need its own, and come back as ranks. An update check against api.github.com once a day (repo HilsenFar/rl-tracker-releases; `UPDATE_CHECK=0` turns it off). Feedback: the text you type in the feedback box, sent to collect.gitato.net when you press Send.
+Three things leave your machine. Rank lookups: the account ids of the players in your current lobby, and your own id after each online match, go to https://collect.gitato.net, a relay that holds one read-only game session so every tracker does not need its own, and come back as ranks. Like any web server, the relay sees your IP address. `RANK_RELAY=off ./start-tracker.sh`, or `"rankRelay": false` in `director-ai.json` in the tracker folder, turns it off. An update check against api.github.com once a day (repo HilsenFar/rl-tracker-linux; `UPDATE_CHECK=0` turns it off). Feedback: the text you type in the feedback box and the app version, sent to collect.gitato.net when you press Send; in the test round your tester name and upload id go with it.
 
-One more thing, only if you say yes: the first time you open the board it asks whether to join the test round. Joining means the tracker uploads the match digests, coaching reports and coach profile it writes in its own folder (matches/, reports/, profile.json, plus daily open-counts) to collect.gitato.net in the background. Say no and nothing is uploaded, and it does not ask again. Everything else stays in the folder: profile.json, matches/, reports/ and the weekly reports. The server listens on 127.0.0.1 only unless HOST is set.
+One more thing, only if you say yes: the first time you open the board it asks whether to join the test round. Joining means the tracker uploads the match digests, coaching reports and coach profile it writes in its own folder (matches/, reports/, profile.json, plus daily open counts in reach-state.json) and the name you type, to collect.gitato.net in the background. It never uploads API keys. Say no and none of these files are uploaded, and it does not ask again. To leave later, stop the tracker and set `"enabled": false` in feedback.json. Everything else stays in the folder. The server listens on 127.0.0.1 only unless HOST is set.
 
 ## Please report back
 
@@ -83,7 +93,9 @@ Line 1 decides whether the Linux build works at all. Send the lines back the sam
 
 ## Licences
 
-The tracker (server.js, director/, RLLiveTracker.html and the assets) is under PolyForm Noncommercial 1.0.0, see LICENSE.md. The source is readable at https://github.com/HilsenFar/rl-tracker-source, the mirror of the shipped Windows zip; it will be refreshed to this version at the next Windows release. The overlay host in linux-overlay/ is MIT.
+The tracker (server.js, director/, RLLiveTracker.html and the assets) is under PolyForm Noncommercial 1.0.0, see LICENSE.md. The source is readable at https://github.com/HilsenFar/rl-tracker-source, a mirror of the source that ships in the Windows installer; it is refreshed at each Windows release. The overlay host in linux-overlay/ is MIT.
+
+Rank badges: portions of the materials used are trademarks and/or copyrighted works of Epic Games, Inc. All rights reserved by Epic. This material is not official and is not endorsed by Epic. The rank emblems in ranks/ are Rocket League's own artwork, used under the Epic Games Fan Content Policy (free, non-commercial tool). The image files come from the open-source BakkesMod plugin RocketStats (MIT, github.com/Lyliya/RocketStats); see ranks/CREDITS.txt.
 
 ## Windows version
 

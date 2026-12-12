@@ -10,7 +10,7 @@ What nobody has confirmed is that the game with Easy Anti-Cheat under Proton hon
 
 ## 2. Where the ini lives
 
-The config file sits in the game's install folder, not in the Wine prefix: `<install>/TAGame/Config/DefaultStatsAPI.ini`, section `[TAGame.MatchStatsExporter_TA]`, keys `PacketSendRate` (must be above 0) and `Port` (49123). The server checks it at start and every few minutes, rewrites `PacketSendRate` when it is 0 or missing (a backup is left next to it as `.rl-tracker.bak`), and shows a restart notice if the game was running at the time.
+The config file sits in the game's install folder, not in the Wine prefix: `<install>/TAGame/Config/TAStatsAPI.ini`, or `DefaultStatsAPI.ini` when there is no TAStatsAPI.ini (Psyonix' own rule), section `[TAGame.MatchStatsExporter_TA]`, keys `PacketSendRate` (must be above 0) and `Port` (49123). The server checks it at start and every few minutes, rewrites `PacketSendRate` when it is 0 or missing (a backup is left next to it as `.rl-tracker.bak`), and shows a restart notice if the game was running at the time.
 
 | Launcher | Where the server reads the install path | Ini |
 |---|---|---|
@@ -30,12 +30,12 @@ The server itself (http, net, fs, worker_threads, no dependencies) runs the same
 | Opening the browser at start | `cmd /c start` | `xdg-open`; `RL_NO_OPEN=1` skips it (start-tracker.sh sets this) |
 | Overlay button on the board (`POST /api/overlay`) | starts RLOverlay.exe | starts `linux-overlay/node_modules/.bin/electron .` once `npm install` has run; `RL_OVERLAY_CMD` replaces the command, `RL_OVERLAY_PGREP` the pattern used to see whether it runs |
 | Finding the game and editing the ini | Epic manifests, Program Files, `tasklist` | the table above, `pgrep -f RocketLeague\.exe` (no pgrep means "unknown") |
-| Rank emblem images | BakkesMod's folder under `%APPDATA%` | `RS_IMAGES_DIR=/path/to/RocketStats_images` if you have a BakkesMod prefix; otherwise no emblems |
+| Rank emblem images | `app\ranks\` in the install folder | `ranks/` in the package, the same PNG files; `RS_IMAGES_DIR=/path/to/RocketStats_images` covers a name the bundle lacks |
 | Game version detection | Epic manifests | the same `installed.json`; if nothing is found it stays silent and the rank relay covers it |
-| Update check | offers the Windows zip | offers only a release asset with "linux" in its name, otherwise just the version and a link |
+| Update check | asks HilsenFar/rl-tracker-releases and offers the installer | asks HilsenFar/rl-tracker-linux and reports a new version only when that release has an asset with "linux" in its name |
 | Packed exe, .bat and .ps1 launchers | shipped | not ported; the two shell scripts replace them |
 
-Data (profile.json, matches/, reports/) lands in the folder the server is started from, as on Windows. The server listens on 127.0.0.1 unless `HOST` is set. What leaves the machine is the same as on Windows: lobby account ids for rank lookups (collect.gitato.net), the daily update check (api.github.com, `UPDATE_CHECK=0` turns it off), the feedback box when you press Send, and, only if you say yes to the first-run "join the test round" question, the match digests, reports and profile in the background. Saying no keeps everything local and the question is not asked again.
+Data (profile.json, matches/, reports/) lands in the folder the server is started from, as on Windows. The server listens on 127.0.0.1 unless `HOST` is set. What leaves the machine is the same as on Windows: lobby account ids, and your own id after each online match, for rank lookups (collect.gitato.net, which sees your IP address like any web server; `RANK_RELAY=off` turns it off), the daily update check (api.github.com, `UPDATE_CHECK=0` turns it off), the feedback box when you press Send, and, only if you say yes to the first-run "join the test round" question, the match digests, reports, profile and daily open counts in the background. Saying no keeps those files local and the question is not asked again.
 
 ## 4. How the overlay window is built
 
@@ -72,7 +72,7 @@ The overlay host's console output is partly Danish. The lines you will see: `hot
 | Cards lost off-screen | | Ctrl+Alt+Shift+O, or delete `linux-overlay/overlay-glass-*.json` |
 | Second overlay copy does nothing | | Expected; one instance at a time |
 | Phone cannot reach the board | `HOST=0.0.0.0` set? firewall on 8341? | Start with `HOST=0.0.0.0 ./start-tracker.sh` and open TCP 8341 on the LAN |
-| No rank emblems in player rows | | `RS_IMAGES_DIR` pointing at a BakkesMod RocketStats image folder, if you have one; otherwise cosmetic |
+| No rank emblems in player rows | `ls ranks/` in the tracker folder | The package ships `ranks/*.png`; if the folder is missing, unzip the package again. `RS_IMAGES_DIR` can point at a BakkesMod RocketStats image folder for a name the bundle lacks |
 
 For a fuller overlay log, `RL_OVERLAY_DEBUG=1 ./start-overlay.sh` prints the page's messages (`size:`, `empty`, `drag`, `max:`) and its console.
 
