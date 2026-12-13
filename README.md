@@ -6,14 +6,14 @@ RL Live Tracker is a free coach for Rocket League on PC. It reads the game's own
 
 ## Status
 
-This is the first Linux build. Nobody has run it on a real Linux desktop yet. If you try it, you are the first, and the five lines at the end of this page are what we need back.
+Nobody has run this package on a real Linux desktop yet. If you try it, you are the first, and the five lines at the end of this page are what we need back.
 
 Verified, on Windows only: the server starts under plain Node, the Electron overlay host loads the overlay page in two transparent windows, sizes them from the page's own messages, saves their positions and registers its hotkeys. Not verified anywhere: that the game under Proton with Easy Anti-Cheat listens on port 49123 on the host, that the overlay stays above a borderless game window, that click-through works through your window manager, and that the game process is detected. Details in docs/LINUX.md.
 
 ## You need
 
 - Rocket League through Heroic or Legendary (Epic), or Steam, running under Proton. Psyonix said in February and April 2026 that Easy Anti-Cheat keeps Steam Deck and Linux supported, and ProtonDB rates the game platinum.
-- Node.js 22.12 or newer. Electron 42 needs it.
+- Node.js 22.12 or newer. Electron 42 needs it. The overlay also needs npm: `start-overlay.sh` runs `npm install` on its first run.
 - An X11 session, or a Wayland session with XWayland. The overlay runs through XWayland (`--ozone-platform=x11`); under pure Wayland a window cannot be kept always on top.
 - Rocket League in Borderless window mode. Exclusive fullscreen covers overlays.
 
@@ -27,7 +27,7 @@ unzip rl-tracker-linux-2026.12.13.zip && cd rl-tracker-linux
 
 Run the two scripts in separate terminals. The first prints `Local: http://localhost:8341/` when it is up; open that address in a browser for the board. The second downloads Electron 42.11.2 (about 110 MB) on its first run, then opens the overlay page (`http://localhost:8341/?overlay&glass`) in two transparent windows.
 
-The server edits the game's Stats API config when it finds the feed switched off (see below); that happens on the first run and again if a game update resets the file. Restart Rocket League after it does.
+The server edits the game's Stats API config when it finds the feed switched off or PacketSendRate below 120 (see below); that happens on the first run and again if a game update resets the file. Restart Rocket League after it does.
 
 ## Upgrading
 
@@ -41,13 +41,13 @@ The zip holds no data files, so `-o` replaces the program files and leaves your 
 
 ## If the game is not found
 
-The server switches the Stats API on by editing `<install>/TAGame/Config/TAStatsAPI.ini`, or `DefaultStatsAPI.ini` when there is no TAStatsAPI.ini (PacketSendRate above 0, Port 49123). It looks for the install in Legendary's `installed.json` (Heroic, plain Legendary, Flatpak Heroic) and in Steam's library folders. If it says it cannot find the game, point it at the file:
+The server switches the Stats API on by editing `<install>/TAGame/Config/TAStatsAPI.ini`, or `DefaultStatsAPI.ini` when there is no TAStatsAPI.ini. It sets PacketSendRate to 120 when the value is missing or below 120, and it leaves Port alone (the tracker connects to 49123). It looks for the install in Legendary's `installed.json` (Heroic, plain Legendary, Flatpak Heroic) and in Steam's library folders. If it says it cannot find the game, point it at the file:
 
 ```
 STATSAPI_INI=/path/to/rocketleague/TAGame/Config/DefaultStatsAPI.ini ./start-tracker.sh
 ```
 
-Restart the game after the ini changes.
+The server edits exactly the file you name, so name `TAStatsAPI.ini` when the install has it. Restart the game after the ini changes.
 
 ## Overlay tips
 
@@ -75,7 +75,9 @@ Then open `http://<pc-ip>:8341/?board` on the other device. Without HOST the ser
 
 Three things leave your machine. Rank lookups: the account ids of the players in your current lobby, and your own id after each online match, go to https://collect.gitato.net, a relay that holds one read-only game session so every tracker does not need its own, and come back as ranks. Like any web server, the relay sees your IP address. `RANK_RELAY=off ./start-tracker.sh`, or `"rankRelay": false` in `director-ai.json` in the tracker folder, turns it off. An update check against api.github.com once a day (repo HilsenFar/rl-tracker-linux; `UPDATE_CHECK=0` turns it off). Feedback: the text you type in the feedback box and the app version, sent to collect.gitato.net when you press Send; in the test round your tester name and upload id go with it.
 
-One more thing, only if you say yes: the first time you open the board it asks whether to join the test round. Joining means the tracker uploads the match digests, coaching reports and coach profile it writes in its own folder (matches/, reports/, profile.json, plus daily open counts in reach-state.json) and the name you type, to collect.gitato.net in the background. It never uploads API keys. Say no and none of these files are uploaded, and it does not ask again. To leave later, stop the tracker and set `"enabled": false` in feedback.json. Everything else stays in the folder. The server listens on 127.0.0.1 only unless HOST is set.
+One more thing, only if you say yes: the first time you open the board it asks whether to join the test round. Joining means the tracker uploads the match digests, coaching reports and coach profile it writes in its own folder (matches/, reports/, profile.json, plus daily open counts in reach-state.json) and the name you type, to collect.gitato.net in the background. The match digests hold the display names and account ids of the players in each match, teammates and opponents included. The upload never includes the files that hold your API keys (rank-cache.json, director-ai.json). Say no and the tracker uploads none of it, and the board does not ask again. To leave later, stop the tracker and set `"enabled": false` in feedback.json.
+
+The tracker sends nothing else unless you set up one of the optional services yourself: an AI provider for the voice layer, a RapidAPI key, or a reader account of your own. An AI provider receives your in-game name, a match's debrief numbers and your last three debriefs when it writes a debrief, and your weekly report's totals, trends, focus and training pack names when it writes the weekly summary. With a RapidAPI key, the tracker has a fallback for rank lookups: rocket-league10.p.rapidapi.com, which gets the platform and in-game name of each player it looks up (for Steam players the Steam id in place of the name). With a reader account of your own, the tracker signs in at Epic as that account and sends the same account ids as in the rank lookups above (your lobby's, and your own after each online match) to Rocket League's own backend. Everything else stays in the folder. The server listens on 127.0.0.1 only unless HOST is set.
 
 ## Please report back
 
